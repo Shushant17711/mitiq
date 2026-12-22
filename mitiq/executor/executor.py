@@ -307,7 +307,8 @@ class Executor:
                 to be executed (if some are identical). Else, detects identical
                 circuits and runs a minimal set.
         """
-        if not isinstance(circuits, Sequence):
+        # An OpenQASM program is a string, which is also a ``Sequence``.
+        if isinstance(circuits, str) or not isinstance(circuits, Sequence):
             circuits = [circuits]
 
         start_result_index = len(self._quantum_results)

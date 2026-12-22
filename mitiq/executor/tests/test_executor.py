@@ -23,6 +23,7 @@ from mitiq.interface.mitiq_cirq import (
     sample_bitstrings,
 )
 from mitiq.observable import Observable, PauliString
+from mitiq.typing import QasmStringType
 
 
 # Serial / batched executors which return floats.
@@ -429,6 +430,21 @@ def test_executor_measurements_not_typed():
         match="When using an observable",
     ):
         executor.evaluate(circuit, obs)
+
+
+@pytest.mark.parametrize("force_run_all", [True, False])
+@pytest.mark.parametrize("qasm_type", [str, QasmStringType])
+@pytest.mark.parametrize("execute", [executor_serial_typed, executor_batched])
+def test_run_single_openqasm_program(execute, qasm_type, force_run_all):
+    """A single OpenQASM string is one circuit, not a sequence."""
+    program = qasm_type(
+        'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[1];\nh q[0];'
+    )
+    executor = Executor(execute)
+
+    assert executor.run(program, force_run_all=force_run_all) == [0.0]
+    assert executor.executed_circuits == [program]
+    assert executor.calls_to_executor == 1
 
 
 def test_executor_unknown_type():
