@@ -498,3 +498,38 @@ def test_mitigated_executor(technique, kwargs, density, shots):
         value, metadata = runner.run([_x])[0]
         assert value == pytest.approx(-1)
         assert isinstance(metadata, dict)
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_evaluate_rejects_full_output_before_running(batched):
+    calls = 0
+
+    def serial(circuit) -> float:
+        nonlocal calls
+        calls += 1
+        return 1.0
+
+    def batch(circuits) -> list[float]:
+        nonlocal calls
+        calls += 1
+        return [1.0] * len(circuits)
+
+    runner = Executor(
+        pec.mitigate_executor(
+            batch if batched else serial,
+            representations=[_rep],
+            num_samples=3,
+            full_output=True,
+        )
+    )
+    assert runner.can_batch == batched
+
+    with pytest.raises(ValueError, match="full_output=False"):
+        runner.evaluate(_x)
+    assert calls == 0
+    assert runner.calls_to_executor == 0
+
+    value, metadata = runner.run([_x])[0]
+    assert value == pytest.approx(1.0)
+    assert isinstance(metadata, dict)
+    assert calls > 0

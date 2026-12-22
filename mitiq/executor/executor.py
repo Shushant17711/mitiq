@@ -199,6 +199,11 @@ class Executor:
 
         Returns:
             List of real valued expectation values.
+
+        Raises:
+            ValueError: If the return type of the ``executor`` is not
+                supported or is not compatible with ``observable``. No
+                circuits are run in this case.
         """
         if not isinstance(circuits, list):
             circuits = [circuits]
@@ -216,6 +221,16 @@ class Executor:
         if warn_non_hermitian:
             warnings.warn(
                 "Expected observable to be hermitian. Continue with caution."
+            )
+
+        # Reject unsupported return types before running any circuits.
+        if self._result_category is None:
+            raise ValueError(
+                f"Could not parse executed results from executor with type "
+                f"{self._executor_return_type}. Use `Executor.run` to get the "
+                "raw results. If the executor was built with "
+                "`full_output=True`, set `full_output=False` to use "
+                "`Executor.evaluate`."
             )
 
         # Check executor and observable compatibility.
@@ -274,7 +289,7 @@ class Executor:
                 for density_matrix in all_results
             ]
 
-        elif self._result_category == "measurement":
+        else:
             observable = cast(Observable, observable)
             all_results = cast(list[MeasurementResult], all_results)
             results = [
@@ -283,12 +298,6 @@ class Executor:
                 )
                 for i in range(0, len(all_results), result_step)
             ]
-
-        else:
-            raise ValueError(
-                f"Could not parse executed results from executor with type "
-                f"{self._executor_return_type}."
-            )
 
         return results
 
